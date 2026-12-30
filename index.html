@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://telegram.org 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AM · Preguntar con la voz</title><link rel="stylesheet" href="estilo.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script></head>
+<body><main>
+<h1>Preguntá con la voz</h1>
+<p id="estado" role="status" aria-live="polite">Preparando…</p>
+<div id="barra" hidden><i></i></div>
+<button id="grabar" disabled>Hablar</button>
+<div id="revision" hidden>
+<label for="texto">Revisá el texto. Podés corregirlo.</label>
+<textarea id="texto" rows="5" maxlength="900"></textarea>
+<button id="enviar">Enviar al bot</button>
+</div>
+<footer>Tu audio se convierte en texto en este teléfono y no se envía. Al bot solo le llega el texto que confirmés.<br>Reconocimiento de voz: TinyASR (Apache 2.0) y Silero VAD (MIT).</footer>
+</main><script src="app.js"></script></body></html>
