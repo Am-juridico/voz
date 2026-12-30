@@ -7,3 +7,5 @@ Página que se abre desde el bot de Telegram. Convierte la pregunta hablada en t
 - `vad.onnx.gz`: [Silero VAD](https://github.com/snakers4/silero-vad), licencia MIT, copiado de TinyASR.
 
 No contiene leyes, claves ni datos de usuarios.
+
+`videos/`: dos videos de presentación de AM (cómo usarlo y de qué trata). No muestran datos de usuarios.
