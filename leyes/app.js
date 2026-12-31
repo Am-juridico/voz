@@ -1,0 +1,63 @@
+const $=s=>document.querySelector(s),V=$('#vista'),D=await fetch('version.json').then(r=>r.json()).catch(()=>{V.textContent='Necesitás internet para abrir la biblioteca. Conectate y abrila de nuevo.';throw Error('sin conexión')}),N=D.normas;
+const el=(t,p={},...h)=>{const e=document.createElement(t);for(const k in p)k==='on'?e.addEventListener('click',p.on):k in e&&k!=='list'?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...h.flat().filter(x=>x!==null&&x!==undefined&&x!==''));return e};
+const G={leer(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},poner(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{avisar('No se pudo guardar en este teléfono.')}}};
+let reloj;function avisar(t){$('#aviso').textContent=t;clearTimeout(reloj);reloj=setTimeout(()=>$('#aviso').textContent='',3500)}
+const fecha=s=>s.split('-').reverse().join('/'),pdfDe=k=>`pdf/${k}-${N[k].sha}.pdf`;
+document.documentElement.style.setProperty('--letra',G.leer('letra',18)+'px');
+// ── Textos: se piden por internet al abrir cada ley ──
+const LEY=new Map(),SIN='Necesitás internet para leer las leyes. Revisá tu conexión y probá de nuevo.';
+const ley=k=>{if(!LEY.has(k))LEY.set(k,fetch(N[k].texto).then(r=>{if(!r.ok)throw Error('red');return r.json()}).catch(e=>{LEY.delete(k);throw e}));return LEY.get(k)};
+let todo;const todas=()=>todo||(todo=fetch(D.textos).then(async r=>{if(!r.ok)throw Error('red');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()}).catch(e=>{todo=null;throw e}));
+const limpio=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),palabras=q=>limpio(q).split(/[^a-z0-9ñ]+/).filter(w=>w.length>1),cumple=(W,s)=>{const t=limpio(s);return W.every(w=>t.includes(w))};
+const leyDe=s=>{const m=s.match(/^([A-Z0-9]+) (\S+)$/);return m&&N[m[1]]?[m[1],m[2]]:null};
+// Reformas que el PDF oficial todavía no anota. Si tocan el artículo que se lee, se avisa con más fuerza.
+function reformas(k,a){const S=N[k].sin,L=[],de=x=>'▪️ '+x[0],u=String(a||'').toUpperCase();if(N[k].sha!==N[k].texto_sha)L.push('⚠️ La Asamblea ya publica un PDF más reciente que este texto. Leé el PDF.');
+ const si=a?S.filter(x=>Array.isArray(x[2])&&x[2].some(y=>String(y).toUpperCase()===u)):[],duda=S.filter(x=>!Array.isArray(x[2])),resto=S.filter(x=>!si.includes(x)&&!duda.includes(x));
+ if(si.length)L.push('⚠️ ESTE ARTÍCULO TIENE UNA REFORMA que el texto todavía no incluye:\n'+si.map(de).join('\n'));
+ if(duda.length)L.push('⚠️ El texto no incluye estos decretos, y no se pudo determinar qué artículos cambian:\n'+duda.map(de).join('\n'));
+ if(resto.length)L.push((a?'Otros decretos sobre esta ley que el texto no incluye':'⚠️ Decretos sobre esta ley que el texto no incluye')+':\n'+resto.map(de).join('\n'));return L}
+// «CP 128», «artículo 58 del Código de Trabajo»: ofrece ir directo al artículo.
+function directo(q){let m=q.trim().match(/^([A-Za-z0-9]+)\s+(\d+(?:-?[A-Za-z]{1,2})?)$/);if(m&&N[m[1].toUpperCase()])return [m[1].toUpperCase(),m[2].toUpperCase()];
+ m=q.trim().match(/^art(?:[íi]culo|\.)?\s*(\d+(?:-[A-Za-z]{1,2})?)\s*(?:de\s+la|del?|,)?\s+(.+)$/i);if(!m)return null;const k=Object.keys(N).find(x=>limpio(N[x].nombre)===limpio(m[2])||x===m[2].toUpperCase());return k?[k,m[1].toUpperCase()]:null}
+// ── Pantallas ──
+let ultima='';
+const boton=(t,on,c)=>el('button',{type:'button',className:c||'',on},t),enlace=(k,n)=>`#/a/${k}/${encodeURIComponent(n)}`;
+async function citar(k,n){try{const x=(await ley(k)).a.find(y=>y[0]===n);await navigator.clipboard.writeText(`${N[k].nombre}, artículo ${n}:\n«${x[2]}»`);avisar('Cita copiada.')}catch{avisar('No se pudo copiar.')}}
+const P={
+ ''(){
+  const b=el('input',{id:'q',type:'search',placeholder:'Código Civil, notariado, CP 128…'}),U=el('ul'),R=el('div',{'aria-live':'polite'}),K=Object.keys(N).sort((x,y)=>N[x].nombre.localeCompare(N[y].nombre,'es')),T=boton('',()=>dentro());b.value=ultima;
+  const pon=()=>{ultima=b.value;const W=palabras(b.value),L=K.filter(k=>cumple(W,N[k].nombre+' '+k)),d=directo(b.value);R.replaceChildren();T.hidden=!W.some(w=>w.length>2);T.textContent=`Buscar «${b.value.trim()}» dentro de todas las leyes`;T.disabled=false;
+   U.replaceChildren(...(d?[el('li',{},el('a',{href:enlace(...d)},`Ir al artículo ${d[1]}`,el('small',{},N[d[0]].nombre)))]:[]),...L.map(k=>el('li',{},el('a',{href:'#/ley/'+k},N[k].nombre,el('small',{},`${k} · ${N[k].articulos} artículos`)))));if(!L.length&&!d)U.append(el('li',{className:'n'},'Ninguna ley tiene ese nombre.'))};
+  const dentro=async()=>{const q=b.value,W=palabras(q);T.disabled=true;T.textContent='Buscando en las '+K.length+' leyes…';try{const X=await todas();if(b.value!==q)return;let n=0;const H=[];for(const k of K){const A=X[k].filter(([a,t])=>cumple(W,t));n+=A.length;if(A.length)H.push([k,A])}H.sort((x,y)=>y[1].length-x[1].length);
+    R.replaceChildren(el('h3',{},n?`${n} artículos en ${H.length} leyes`:'Ningún artículo trae esas palabras juntas'),...H.slice(0,40).map(([k,A])=>el('details',{},el('summary',{},`${N[k].nombre} (${A.length})`),el('ul',{},A.slice(0,60).map(([a])=>el('li',{},el('a',{href:enlace(k,a)},'Artículo '+a)))),A.length>60?el('a',{className:'b',href:'#/ley/'+k},'Ver los demás en la ley'):'')),H.length>40?el('p',{className:'n'},'Se muestran las 40 leyes con más resultados. Escribí más palabras para afinar.'):'');U.replaceChildren();T.hidden=true}catch{if(b.value===q){T.disabled=false;T.textContent='Buscar de nuevo';avisar(SIN)}}};
+  b.addEventListener('input',pon);pon();V.replaceChildren(el('h2',{},el('label',{htmlFor:'q'},'¿Qué ley buscás?')),b,el('div',{className:'f'},T),R,U);return 'AM · Biblioteca Jurídica'},
+ async ley(k){
+  const X=await ley(k),n=N[k],d={a:X.a,aviso:[...reformas(k),X.ojo].filter(Boolean).join('\n\n')},b=el('input',{type:'search',placeholder:'Número o palabra','aria-label':'Buscar en esta ley'}),U=el('ul'),fila=([a,t])=>el('li',{},el('a',{href:enlace(k,a)},'Artículo '+a,el('small',{},t)));
+  const pon=()=>{const q=b.value.trim(),W=palabras(q),L=!q?d.a:/^\d+(-\w+)?$/.test(q)?d.a.filter(x=>x[0].toUpperCase().startsWith(q.toUpperCase())):d.a.filter(x=>cumple(W,x[2]));U.replaceChildren(...L.map(fila));if(!L.length)U.append(el('li',{},'Ningún artículo trae eso.'))};
+  b.addEventListener('input',pon);V.replaceChildren(el('h2',{},n.nombre),el('p',{className:'n'},[n.decreto&&`Decreto ${n.decreto}`,n.emision&&`emitido el ${n.emision}`,n.reciente&&`última reforma anotada en el PDF: ${n.reciente}`].filter(Boolean).join(' · ')),d.aviso?el('p',{className:'o',style:'white-space:pre-wrap'},d.aviso):'',el('div',{className:'f'},el('a',{className:'b',href:'#/pdf/'+k},'Ver el PDF oficial')),b,U);pon();return k},
+ async a(k,n){
+  const X=await ley(k),i=X.a.findIndex(y=>y[0].toUpperCase()===String(n).toUpperCase());if(i<0){V.replaceChildren(el('p',{className:'o'},`El texto que tengo no trae el artículo ${n}. Revisalo en el PDF oficial.`),el('a',{className:'b',href:'#/pdf/'+k},'Ver el PDF oficial'));return k}n=X.a[i][0];const a={t:X.a[i][2],antes:i?X.a[i-1][0]:'',sigue:X.a[i+1]?X.a[i+1][0]:'',ojo:[...X.a[i][3],X.ojo,...reformas(k,n)].filter(Boolean)},id=k+' '+n,g=boton('',()=>{let S=G.leer('guardados',[]);S=S.includes(id)?S.filter(x=>x!==id):[id,...S];G.poner('guardados',S);pon()}),pon=()=>{g.textContent=G.leer('guardados',[]).includes(id)?'Quitar de guardados':'Guardar'};pon();
+  const letra=d=>{const v=Math.min(28,Math.max(15,G.leer('letra',18)+d));G.poner('letra',v);document.documentElement.style.setProperty('--letra',v+'px')};
+  V.replaceChildren(el('h2',{},'Artículo '+n),el('p',{className:'n'},el('a',{href:'#/ley/'+k,style:'color:inherit'},N[k].nombre)),...a.ojo.map(t=>el('p',{className:'o',style:'white-space:pre-wrap'},t)),el('div',{className:'t'},a.t),
+   el('div',{className:'f'},boton('Copiar cita',()=>citar(k,n)),g,el('a',{className:'b',href:'#/pdf/'+k},'Ver el PDF oficial'),el('button',{type:'button','aria-label':'Letra más pequeña',on:()=>letra(-1)},'A−'),el('button',{type:'button','aria-label':'Letra más grande',on:()=>letra(1)},'A+')),
+   el('div',{className:'f'},a.antes&&el('a',{className:'b',href:`#/a/${k}/${encodeURIComponent(a.antes)}`},'‹ Artículo '+a.antes),a.sigue&&el('a',{className:'b',href:`#/a/${k}/${encodeURIComponent(a.sigue)}`},`Artículo ${a.sigue} ›`)),
+   el('p',{className:'n'},`Texto tomado del PDF oficial de la Asamblea Legislativa descargado el ${fecha(N[k].texto_fecha)}. Antes de citar, comprobá el PDF y la vigencia.`));return id},
+ async pdf(k){
+  const C=el('div'),info=el('p',{className:'n'},'Abriendo el PDF…');V.replaceChildren(el('h2',{},N[k].nombre),el('div',{className:'f'},el('a',{className:'b',href:N[k].url,target:'_blank',rel:'noopener noreferrer'},'Abrir en asamblea.gob.sv')),info,C);
+  pdfTraer(k).then(async b=>{const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc='pdf.worker.min.mjs';const d=await L.getDocument({data:await b.arrayBuffer(),isEvalSupported:false}).promise;if(!C.isConnected)return;info.textContent=`${d.numPages} páginas · copia idéntica al archivo de la Asamblea del ${fecha(N[k].fecha)}`;
+   const p1=(await d.getPage(1)).getViewport({scale:1}),O=new IntersectionObserver(E=>E.forEach(async e=>{const c=e.target;if(!e.isIntersecting){c.replaceChildren();c.hecho=0;return}if(c.hecho)return;c.hecho=1;const p=await d.getPage(+c.dataset.p),v=p.getViewport({scale:Math.min(2.2,C.clientWidth*devicePixelRatio/p1.width)}),x=el('canvas',{width:v.width,height:v.height});await p.render({canvasContext:x.getContext('2d'),viewport:v}).promise;if(c.hecho)c.replaceChildren(x)}),{rootMargin:'900px'});
+   for(let i=1;i<=d.numPages;i++){const c=el('div',{className:'pg',style:`aspect-ratio:${p1.width}/${p1.height};margin-bottom:10px`,'aria-label':'Página '+i});c.dataset.p=i;C.append(c);O.observe(c)}}).catch(e=>{info.className='o';info.textContent=e.message==='huella'?'El PDF llegó dañado y no lo muestro. Probá de nuevo.':SIN});return k+' · PDF'},
+ guardados(){const S=G.leer('guardados',[]).map(leyDe).filter(Boolean);V.replaceChildren(S.length?el('ul',{},S.map(([k,n])=>el('li',{},el('a',{href:`#/a/${k}/${encodeURIComponent(n)}`},'Artículo '+n,el('small',{},N[k].nombre))))):el('p',{},'Todavía no guardaste ningún artículo. Abrí uno y tocá «Guardar».'));return 'Guardados'},
+ mas(){
+  const K=Object.keys(N);V.replaceChildren(el('h3',{},'De dónde sale'),el('p',{},'Las leyes son los archivos publicados por la Asamblea Legislativa de El Salvador en ',el('a',{href:'https://www.asamblea.gob.sv',target:'_blank',rel:'noopener noreferrer',style:'color:inherit'},'asamblea.gob.sv'),'. En cada ley está el enlace a su PDF.'),
+   el('p',{className:'o'},'AM es una herramienta independiente. No representa a la Asamblea Legislativa ni a ninguna entidad del Estado. Da información; no sustituye la asesoría de un abogado. Verificá siempre la vigencia antes de citar.'),
+   el('h3',{},'Privacidad'),el('p',{},'La app no pide cuenta, no lleva publicidad y no envía lo que buscás. Los guardados quedan solo en este teléfono. Al abrir una ley, el servidor (GitHub Pages) recibe tu dirección de internet y qué archivo se pidió, como en cualquier página.'),
+   el('p',{className:'n'},`Biblioteca del ${fecha(D.fecha)} · ${K.length} leyes · versión ${D.version}. Lector de PDF: PDF.js (Apache 2.0).`));return 'Más'}
+};
+// ── PDF: se comprueba la huella antes de mostrarlo ──
+async function pdfTraer(k){const r=await fetch(pdfDe(k));if(!r.ok)throw Error('red');const b=await r.blob(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!h.startsWith(N[k].sha))throw Error('huella');return b}
+// ── Navegación ──
+let vez=0;async function ir(){const y=++vez,[r='',...x]=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent),f=Object.hasOwn(P,r)&&(!['ley','a','pdf'].includes(r)||N[x[0]])?P[r]:P[''];$('#atras').hidden=!['ley','a','pdf'].includes(r);
+ document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href').slice(2),s=h===(['ley','a','pdf'].includes(r)?'':r);s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0);
+ try{const t=await f(...x);if(y===vez){$('#titulo').textContent=t;document.title=t+' · AM'}}catch(e){console.error(e);if(y===vez)V.replaceChildren(el('p',{className:'o'},SIN))}}
+$('#atras').addEventListener('click',()=>history.length>1?history.back():location.hash='#/');addEventListener('hashchange',ir);ir();

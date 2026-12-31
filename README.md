@@ -9,3 +9,5 @@ Página que se abre desde el bot de Telegram. Convierte la pregunta hablada en t
 No contiene leyes, claves ni datos de usuarios.
 
 `videos/`: dos videos de presentación de AM (cómo usarlo y de qué trata). No muestran datos de usuarios.
+
+`leyes/`: buscador de leyes de El Salvador con los textos y PDF publicados por la Asamblea Legislativa. Necesita internet. PDF.js: Apache 2.0, en `leyes/LICENSE-pdfjs.txt`.
