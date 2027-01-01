@@ -73,7 +73,7 @@ const P={
  async ley(k){
   const X=await ley(k),n=N[k],d={a:X.a,aviso:[...reformas(k),X.ojo].filter(Boolean).join('\n\n')},b=el('input',{type:'search',placeholder:'Número o palabra','aria-label':'Buscar en esta ley'}),U=el('ul'),fila=([a,t])=>el('li',{},el('a',{href:enlace(k,a)},'Artículo '+a,el('small',{},t)));
   const pon=()=>{const q=b.value.trim(),W=palabras(q),L=!q?d.a:/^\d+(-\w+)?$/.test(q)?d.a.filter(x=>x[0].toUpperCase().startsWith(q.toUpperCase())):d.a.filter(x=>cumple(W,x[2]));U.replaceChildren(...L.map(fila));if(!L.length)U.append(el('li',{},'Ningún artículo trae eso.'))};
-  b.addEventListener('input',pon);V.replaceChildren(el('section',{className:'tapa',style:`--tela:${tela(k)}`},el('h2',{},n.nombre),el('p',{},[n.decreto&&`Decreto ${n.decreto}`,n.emision&&`emitido el ${n.emision}`,n.reciente&&`última reforma anotada en el PDF: ${n.reciente}`].filter(Boolean).join(' · ')),el('a',{className:'b',href:'#/pdf/'+k},'Ver el PDF oficial')),d.aviso?el('p',{className:'o',style:'white-space:pre-wrap'},d.aviso):'',b,U);pon();return k},
+  b.addEventListener('input',pon);V.replaceChildren(el('section',{className:'tapa',style:`--tela:${tela(k)}`},el('h2',{},n.nombre),el('p',{},[n.decreto&&`Decreto ${n.decreto}`,n.emision&&`emitido el ${n.emision}`,n.reciente&&`última reforma anotada en el PDF: ${n.reciente}`].filter(Boolean).join(' · ')),el('div',{className:'f'},el('a',{className:'b',href:'#/pdf/'+k},'Ver el PDF oficial'),bajar(k))),d.aviso?el('p',{className:'o',style:'white-space:pre-wrap'},d.aviso):'',b,U);pon();return k},
  async a(k,n){
   const X=await ley(k),i=X.a.findIndex(y=>y[0].toUpperCase()===String(n).toUpperCase());if(i<0){V.replaceChildren(el('p',{className:'o'},`El texto que tengo no trae el artículo ${n}. Revisalo en el PDF oficial.`),el('a',{className:'b',href:'#/pdf/'+k},'Ver el PDF oficial'));return k}n=X.a[i][0];const a={t:X.a[i][2],antes:i?X.a[i-1][0]:'',sigue:X.a[i+1]?X.a[i+1][0]:'',ojo:[...X.a[i][3],X.ojo,...reformas(k,n)].filter(Boolean)},id=k+' '+n,g=boton('',()=>{let S=G.leer('guardados',[]);S=S.includes(id)?S.filter(x=>x!==id):[id,...S];G.poner('guardados',S);pon()}),pon=()=>{g.textContent=G.leer('guardados',[]).includes(id)?'Quitar de guardados':'Guardar'};pon();
   const letra=d=>{const v=Math.min(28,Math.max(15,G.leer('letra',18)+d));G.poner('letra',v);document.documentElement.style.setProperty('--letra',v+'px')};
@@ -82,7 +82,7 @@ const P={
    el('div',{className:'f'},a.antes&&el('a',{className:'b',href:enlace(k,a.antes),on:()=>giro=-1},'‹ Artículo '+a.antes),a.sigue&&el('a',{className:'b',href:enlace(k,a.sigue),on:()=>giro=1},`Artículo ${a.sigue} ›`)),
    el('p',{className:'n'},`Texto tomado del PDF oficial de la Asamblea Legislativa descargado el ${fecha(N[k].texto_fecha)}. Antes de citar, comprobá el PDF y la vigencia. Copia de prueba n.º ${copia}.`));return id},
  async pdf(k){
-  const C=el('div'),info=el('p',{className:'n'},'Abriendo el PDF…');V.replaceChildren(el('h2',{},N[k].nombre),el('div',{className:'f'},el('a',{className:'b',href:N[k].url,target:'_blank',rel:'noopener noreferrer'},'Abrir en asamblea.gob.sv')),info,C);
+  const C=el('div'),info=el('p',{className:'n'},'Abriendo el PDF…');V.replaceChildren(el('h2',{},N[k].nombre),el('div',{className:'f'},bajar(k),el('a',{className:'b',href:N[k].url,target:'_blank',rel:'noopener noreferrer'},'Abrir en asamblea.gob.sv')),info,C);
   pdfTraer(k).then(async b=>{const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc='pdf.worker.min.mjs';const d=await L.getDocument({data:await b.arrayBuffer(),isEvalSupported:false}).promise;if(!C.isConnected)return;info.textContent=`${d.numPages} páginas · copia idéntica al archivo de la Asamblea del ${fecha(N[k].fecha)}`;
    const p1=(await d.getPage(1)).getViewport({scale:1}),O=new IntersectionObserver(E=>E.forEach(async e=>{const c=e.target;if(!e.isIntersecting){c.replaceChildren();c.hecho=0;return}if(c.hecho)return;c.hecho=1;const p=await d.getPage(+c.dataset.p),v=p.getViewport({scale:Math.min(2.2,C.clientWidth*devicePixelRatio/p1.width)}),x=el('canvas',{width:v.width,height:v.height});await p.render({canvasContext:x.getContext('2d'),viewport:v}).promise;if(c.hecho)c.replaceChildren(x)}),{rootMargin:'900px'});
    for(let i=1;i<=d.numPages;i++){const c=el('div',{className:'pg',style:`aspect-ratio:${p1.width}/${p1.height};margin-bottom:10px`,'aria-label':'Página '+i});c.dataset.p=i;C.append(c);O.observe(c)}}).catch(e=>{info.className='o';info.textContent=e.message==='huella'?'El PDF llegó dañado y no lo muestro. Probá de nuevo.':SIN});return k+' · PDF'},
@@ -96,6 +96,15 @@ const P={
 // ── PDF: se comprueba la huella antes de mostrarlo ──
 async function pdfTraer(k){const r=await fetch(pdfDe(k));if(!r.ok)throw Error('red');const b=await r.blob(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!h.startsWith(N[k].sha))throw Error('huella');return b}
 // ── Navegación ──
+// Descargar: el mismo archivo ya comprobado. En Android lo guarda la app (Principal.Puente); en el navegador, el navegador.
+const nombrePdf=k=>N[k].nombre.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90).trim()+` (${k}).pdf`;
+const bajar=k=>boton('Descargar PDF',async e=>{const B=e.currentTarget;B.disabled=true;B.textContent='Descargando…';
+ try{const b=await pdfTraer(k),f=nombrePdf(k);
+  if(window.AMApp){const d=await new Promise((si,no)=>{const r=new FileReader();r.onload=()=>si(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});avisar(AMApp.guardarPdf(f,d)?'Guardado en Descargas, carpeta AM Juridico.':'No se pudo guardar. Revisá si hay espacio en el teléfono.')}
+  else if(/; wv\)/.test(navigator.userAgent))avisar('Para descargar, instalá la versión nueva de la app.');
+  else{const u=URL.createObjectURL(b);el('a',{href:u,download:f}).click();setTimeout(()=>URL.revokeObjectURL(u),6e4);avisar('PDF descargado.')}
+ }catch(x){avisar(x.message==='huella'?'El PDF llegó dañado y no lo guardé. Probá de nuevo.':'No se pudo descargar. Revisá tu conexión.')}
+ B.disabled=false;B.textContent='Descargar PDF'},'b');
 let vez=0;async function ir(){const y=++vez,[r='',...x]=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent),f=Object.hasOwn(P,r)&&(!['ley','a','pdf'].includes(r)||N[x[0]])?P[r]:P[''];$('#atras').hidden=!['ley','a','pdf'].includes(r);
  document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href').slice(2),s=h===(['ley','a','pdf'].includes(r)?'leyes':r);s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0);
  try{const t=await f(...x);if(y===vez){$('#titulo').textContent=t;document.title=t+' · AM'}}catch(e){console.error(e);if(y===vez)V.replaceChildren(el('p',{className:'o'},SIN))}}
