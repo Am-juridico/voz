@@ -32,3 +32,4 @@ details{border-bottom:1px solid var(--l)}summary{padding:14px 0;cursor:pointer;f
 #aviso{position:fixed;left:20px;right:20px;bottom:calc(90px + env(safe-area-inset-bottom));margin:auto;max-width:460px;background:var(--t);color:var(--f);border-radius:12px;padding:12px 16px;z-index:4}#aviso:empty{display:none}
 canvas{width:100%;display:block;background:#fff}.pg{margin:0 0 12px;border:1px solid var(--l);background:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.preambulo{margin-bottom:26px}.preambulo h3{margin:0 0 6px}.preambulo p{margin:0;font:400 19px/1.45 "Times New Roman","Liberation Serif","Noto Serif",serif}
