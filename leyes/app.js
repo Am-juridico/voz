@@ -43,7 +43,9 @@ const obras=()=>Object.keys(N).filter(k=>/^(Constitución|Código)/.test(N[k].no
 // ── Pantallas ──
 let ultima='';
 const boton=(t,on,c)=>el('button',{type:'button',className:c||'',on},t),enlace=(k,n)=>`#/a/${k}/${encodeURIComponent(n)}`;
-async function citar(k,n){try{const x=(await ley(k)).a.find(y=>y[0]===n);await navigator.clipboard.writeText(`${N[k].nombre}, artículo ${n}:\n«${x[2]}»`);avisar('Cita copiada.')}catch{avisar('No se pudo copiar.')}}
+// Dentro de la app de Android el portapapeles moderno puede estar negado; este camino funciona en ambos.
+function copiar(t){const c=el('textarea',{value:t,readOnly:true,style:'position:fixed;top:0;opacity:0'});document.body.append(c);c.select();let ok=false;try{ok=document.execCommand('copy')}catch{}c.remove();return ok}
+async function citar(k,n){try{const x=(await ley(k)).a.find(y=>y[0]===n);copiar(`${N[k].nombre}, artículo ${n}:\n«${x[2]}»`)||await navigator.clipboard.writeText(`${N[k].nombre}, artículo ${n}:\n«${x[2]}»`);avisar('Cita copiada.')}catch{avisar('No se pudo copiar.')}}
 // Pasar de artículo con el dedo, como una página. La hoja sigue al dedo; si el gesto es corto, vuelve a su lugar.
 let giro=0;
 function deslizar(h,antes,sigue){let x=0,y=0,dx=0,va=false;
