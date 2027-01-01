@@ -33,3 +33,4 @@ details{border-bottom:1px solid var(--l)}summary{padding:14px 0;cursor:pointer;f
 canvas{width:100%;display:block;background:#fff}.pg{margin:0 0 12px;border:1px solid var(--l);background:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .preambulo{margin-bottom:26px}.preambulo h3{margin:0 0 6px}.preambulo p{margin:0;font:400 19px/1.45 "Times New Roman","Liberation Serif","Noto Serif",serif}
+.p{background:var(--a);color:var(--f);border-color:var(--a);width:100%;margin-top:12px;font-weight:600}.cerrada nav{display:none}#codigo{text-transform:uppercase;letter-spacing:.06em}

@@ -1,13 +1,29 @@
-const $=s=>document.querySelector(s),V=$('#vista'),D=await fetch('version.json').then(r=>r.json()).catch(()=>{V.textContent='Necesitás internet para abrir la biblioteca. Conectate y abrila de nuevo.';throw Error('sin conexión')}),N=D.normas;
+const $=s=>document.querySelector(s),V=$('#vista');
 const el=(t,p={},...h)=>{const e=document.createElement(t);for(const k in p)k==='on'?e.addEventListener('click',p.on):k in e&&k!=='list'?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...h.flat().filter(x=>x!==null&&x!==undefined&&x!==''));return e};
 const G={leer(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},poner(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{avisar('No se pudo guardar en este teléfono.')}}};
+// ── Entrada: el índice y los textos están cifrados; los abre el código personal ──
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),AES='AES-GCM',SIN='Necesitás internet para leer las leyes. Revisá tu conexión y probá de nuevo.';
+let llave,copia=0;
+const abrir=(k,b)=>crypto.subtle.decrypt({name:AES,iv:b.slice(0,12)},k,b.slice(12));
+const traer=async u=>{const r=await fetch(u);if(!r.ok)throw Error('red');const b=await abrir(llave,new Uint8Array(await r.arrayBuffer()));return new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip'))).json()};
+async function entrar(){
+ const A=await fetch('acceso.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{V.textContent=SIN;throw Error('sin conexión')});
+ const usar=async x=>{llave=await crypto.subtle.importKey('raw',b64(x.k),AES,false,['decrypt']);copia=x.n};
+ const y=G.leer('acceso',null);if(y&&y.id===A.id){await usar(y);return}
+ const probar=async c=>{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(A.sal),iterations:A.vueltas,hash:'SHA-256'},m,{name:AES,length:256},false,['decrypt']);
+  for(const l of A.llaves)try{return JSON.parse(new TextDecoder().decode(await abrir(k,b64(l))))}catch{}return null};
+ await new Promise(ok=>{const c=el('input',{id:'codigo',autocomplete:'off',autocapitalize:'characters',spellcheck:false,placeholder:'ABCD-EFGH-JKMN'}),e=el('p',{role:'alert'}),b=el('button',{type:'button',className:'p'},'Entrar'),va=async()=>{const t=(c.value.toUpperCase().match(/[A-Z0-9]/g)||[]).join('').replace(/(.{4})(?=.)/g,'$1-');if(t.length!==14){e.textContent='El código tiene 12 letras y números.';c.focus();return}b.disabled=true;b.textContent='Comprobando…';e.textContent='';const x=await probar(t).catch(()=>null);if(!x){b.disabled=false;b.textContent='Entrar';e.textContent='Ese código no abre la biblioteca. Revisalo.';c.focus();return}G.poner('acceso',{...x,id:A.id});await usar(x);document.body.classList.remove('cerrada');ok()};
+  b.addEventListener('click',va);c.addEventListener('keydown',x=>x.key==='Enter'&&va());document.body.classList.add('cerrada');$('#titulo').textContent='AM · Biblioteca Jurídica';
+  V.replaceChildren(el('h2',{},el('label',{htmlFor:'codigo'},'Escribí tu código')),c,b,e,el('p',{className:'n'},'Es una versión de prueba, solo por invitación. Tu código es personal: no lo compartás.'))})}
+await entrar();
+const D=await traer('indice.bin').catch(()=>{V.textContent=SIN;throw Error('índice')}),N=D.normas;
 let reloj;function avisar(t){$('#aviso').textContent=t;clearTimeout(reloj);reloj=setTimeout(()=>$('#aviso').textContent='',3500)}
 const fecha=s=>s.split('-').reverse().join('/'),pdfDe=k=>`pdf/${k}-${N[k].sha}.pdf`;
 document.documentElement.style.setProperty('--letra',G.leer('letra',18)+'px');
 // ── Textos: se piden por internet al abrir cada ley ──
-const LEY=new Map(),SIN='Necesitás internet para leer las leyes. Revisá tu conexión y probá de nuevo.';
-const ley=k=>{if(!LEY.has(k))LEY.set(k,fetch(N[k].texto).then(r=>{if(!r.ok)throw Error('red');return r.json()}).catch(e=>{LEY.delete(k);throw e}));return LEY.get(k)};
-let todo;const todas=()=>todo||(todo=fetch(D.textos).then(async r=>{if(!r.ok)throw Error('red');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()}).catch(e=>{todo=null;throw e}));
+const LEY=new Map();
+const ley=k=>{if(!LEY.has(k))LEY.set(k,traer(N[k].texto).catch(e=>{LEY.delete(k);throw e}));return LEY.get(k)};
+let todo;const todas=()=>todo||(todo=traer(D.textos).catch(e=>{todo=null;throw e}));
 const limpio=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),palabras=q=>limpio(q).split(/[^a-z0-9ñ]+/).filter(w=>w.length>1),cumple=(W,s)=>{const t=limpio(s);return W.every(w=>t.includes(w))};
 const leyDe=s=>{const m=s.match(/^([A-Z0-9]+) (\S+)$/);return m&&N[m[1]]?[m[1],m[2]]:null};
 // Reformas que el PDF oficial todavía no anota. Si tocan el artículo que se lee, se avisa con más fuerza.
@@ -52,7 +68,7 @@ const P={
   const hoja=el('article',{className:'hoja'+(quieto||!giro?'':giro>0?' sigue':' antes'),style:`--tela:${tela(k)}`},el('a',{href:'#/ley/'+k,className:'de'},N[k].nombre),el('h2',{},'Artículo '+n),...a.ojo.map(t=>el('p',{className:'o',style:'white-space:pre-wrap'},t)),el('div',{className:'t'},a.t));giro=0;deslizar(hoja,a.antes&&enlace(k,a.antes),a.sigue&&enlace(k,a.sigue));V.replaceChildren(hoja,
    el('div',{className:'f'},boton('Copiar cita',()=>citar(k,n)),g,el('a',{className:'b',href:'#/pdf/'+k},'Ver el PDF oficial'),el('button',{type:'button','aria-label':'Letra más pequeña',on:()=>letra(-1)},'A−'),el('button',{type:'button','aria-label':'Letra más grande',on:()=>letra(1)},'A+')),
    el('div',{className:'f'},a.antes&&el('a',{className:'b',href:enlace(k,a.antes),on:()=>giro=-1},'‹ Artículo '+a.antes),a.sigue&&el('a',{className:'b',href:enlace(k,a.sigue),on:()=>giro=1},`Artículo ${a.sigue} ›`)),
-   el('p',{className:'n'},`Texto tomado del PDF oficial de la Asamblea Legislativa descargado el ${fecha(N[k].texto_fecha)}. Antes de citar, comprobá el PDF y la vigencia.`));return id},
+   el('p',{className:'n'},`Texto tomado del PDF oficial de la Asamblea Legislativa descargado el ${fecha(N[k].texto_fecha)}. Antes de citar, comprobá el PDF y la vigencia. Copia de prueba n.º ${copia}.`));return id},
  async pdf(k){
   const C=el('div'),info=el('p',{className:'n'},'Abriendo el PDF…');V.replaceChildren(el('h2',{},N[k].nombre),el('div',{className:'f'},el('a',{className:'b',href:N[k].url,target:'_blank',rel:'noopener noreferrer'},'Abrir en asamblea.gob.sv')),info,C);
   pdfTraer(k).then(async b=>{const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc='pdf.worker.min.mjs';const d=await L.getDocument({data:await b.arrayBuffer(),isEvalSupported:false}).promise;if(!C.isConnected)return;info.textContent=`${d.numPages} páginas · copia idéntica al archivo de la Asamblea del ${fecha(N[k].fecha)}`;
@@ -63,7 +79,7 @@ const P={
   const K=Object.keys(N);V.replaceChildren(el('h3',{},'De dónde sale'),el('p',{},'Las leyes son los archivos publicados por la Asamblea Legislativa de El Salvador en ',el('a',{href:'https://www.asamblea.gob.sv',target:'_blank',rel:'noopener noreferrer',style:'color:inherit'},'asamblea.gob.sv'),'. En cada ley está el enlace a su PDF.'),
    el('p',{className:'o'},'AM es una herramienta independiente. No representa a la Asamblea Legislativa ni a ninguna entidad del Estado. Da información; no sustituye la asesoría de un abogado. Verificá siempre la vigencia antes de citar.'),
    el('h3',{},'Privacidad'),el('p',{},'La app no pide cuenta, no lleva publicidad y no envía lo que buscás. Los guardados quedan solo en este teléfono. Al abrir una ley, el servidor (GitHub Pages) recibe tu dirección de internet y qué archivo se pidió, como en cualquier página.'),
-   el('p',{className:'n'},`Biblioteca del ${fecha(D.fecha)} · ${K.length} leyes · versión ${D.version}. Lector de PDF: PDF.js (Apache 2.0).`));return 'Acerca'}
+   el('p',{className:'n'},`Biblioteca del ${fecha(D.fecha)} · ${K.length} leyes · versión ${D.version} · copia de prueba n.º ${copia}. Lector de PDF: PDF.js (Apache 2.0).`));return 'Acerca'}
 };
 // ── PDF: se comprueba la huella antes de mostrarlo ──
 async function pdfTraer(k){const r=await fetch(pdfDe(k));if(!r.ok)throw Error('red');const b=await r.blob(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!h.startsWith(N[k].sha))throw Error('huella');return b}
