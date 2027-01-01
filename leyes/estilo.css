@@ -13,11 +13,17 @@ input{width:100%;font:inherit;font-size:17px;color:inherit;background:var(--c);b
 button,.b{font:inherit;font-size:15px;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:12px;padding:11px 15px;min-height:46px;cursor:pointer;text-decoration:none;display:inline-block}button:disabled{opacity:.6}
 :focus-visible{outline:3px solid var(--a);outline-offset:2px}
 .f{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.f>*{text-align:left}
-/* El estante */
-.estante{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;margin:22px -20px 26px;padding:16px 20px 0;border-bottom:10px solid var(--l);scrollbar-width:none}.estante::-webkit-scrollbar{display:none}
-.lomo{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:16px 0 12px;background:linear-gradient(90deg,#0004,#fff2 18%,#0000 45%,#0000 75%,#0004),var(--tela);color:#fff;text-decoration:none;border-radius:4px 4px 0 0;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
-.lomo span{writing-mode:vertical-rl;transform:rotate(180deg);font:400 18px/1.1 "Times New Roman","Liberation Serif","Noto Serif",serif;flex:1;min-height:0;text-align:right;display:flex;align-items:center;white-space:nowrap}.lomo small{font-size:11px;font-weight:600;border-top:1px solid #fff8;padding-top:7px;width:70%;text-align:center}
-.lomo:hover,.lomo:active,.lomo:focus-visible{transform:translateY(-14px)}
+/* Hoy: el dato del día y las noticias */
+.fecha{margin:2px 0 12px;color:var(--s)}
+.dato{background:var(--tela);color:#fff;margin:0 -20px;padding:34px 24px 20px;min-height:min(400px,56vh);display:flex;flex-direction:column;align-items:flex-start;transition:background-color .3s}.dato h2{font-size:clamp(30px,9vw,44px);line-height:1.1;margin:0 0 20px;text-wrap:pretty}.dato a{color:#fff;margin-top:auto;padding:12px 0;text-underline-offset:4px}.dato button{background:#fff2;border-color:#fff6;color:#fff;margin-top:6px}
+.busca{display:block;margin:20px 0 0;padding:15px 16px;border:1px solid var(--s);border-radius:14px;background:var(--c);color:var(--s);text-decoration:none;font-size:17px}
+.sec{font-size:22px;margin:38px 0 4px}.nota{display:block;color:inherit;text-decoration:none;padding:15px 0;border-bottom:1px solid var(--l);font-size:17px;line-height:1.35}.nota small{display:block;color:var(--s);font-size:14px;margin-top:4px}.nota.grande span{font:400 29px/1.14 "Times New Roman","Liberation Serif","Noto Serif",serif;display:block;text-wrap:pretty}.nota.decreto{font-size:15px}.nota:active span{text-decoration:underline}
+.preambulo{margin-top:38px}
+/* Las leyes: una pila de libros acostados */
+.pila{margin:18px 0 28px;border-bottom:8px solid var(--l)}
+.lomo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;background:linear-gradient(#fff2,#0000 22%,#0000 74%,#0004),var(--tela);color:#fff;text-decoration:none;border-radius:3px;margin-bottom:2px;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
+.lomo span{font:400 21px/1.15 "Times New Roman","Liberation Serif","Noto Serif",serif}.lomo small{font-size:12px;font-weight:600;border-left:1px solid #fff8;padding-left:12px;min-width:58px}
+.lomo:hover,.lomo:active,.lomo:focus-visible{transform:translateX(12px)}
 /* El libro abierto */
 .tapa{background:linear-gradient(90deg,#0004,#fff2 14px,#0000 26px),var(--tela);color:#fff;margin:0 -20px 20px;padding:54px 24px 22px 44px;border-radius:0 0 18px 18px}.tapa h2{margin:0 0 14px;font-size:40px}.tapa p{margin:0 0 20px;font-size:15px;color:#fffd}.tapa .b{background:#fff;color:#16191d;border-color:#fff}
 .hoja{background:var(--c);border:1px solid var(--l);border-left:8px solid var(--tela);border-radius:4px 14px 14px 4px;padding:20px 20px 24px;margin:4px 0 16px;transform-origin:0 50%;touch-action:pan-y pinch-zoom}.hoja h2{margin:6px 0 16px}.de{color:var(--s);font-size:14px;text-decoration:none;display:inline-block;padding:6px 0}
