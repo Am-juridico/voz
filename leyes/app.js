@@ -22,6 +22,7 @@ function directo(q){let m=q.trim().match(/^([A-Za-z0-9]+)\s+(\d+(?:-?[A-Za-z]{1,
 // ── Libros: el color distingue la obra; el grueso del lomo sale de cuántos artículos tiene ──
 const TELA={CN:'#17408f',CC:'#7a2331',CCOM:'#1f5a46',CP:'#2b2d33',CPP:'#54575f',CT:'#a8481c',CTRIB:'#6b5410',CF:'#6d3a73',CPCM:'#1d5f73',CS:'#2c6e3f',CE:'#8a2b55',CM:'#31459c'},OTRAS=['#3d5a73','#6e4a3a','#43604a','#5b4a78','#7a4f1d','#2f5d62'];
 const tela=k=>TELA[k]||OTRAS[[...k].reduce((a,c)=>a+c.charCodeAt(0),0)%OTRAS.length],quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const corto=k=>N[k].nombre.replace(' de la República de El Salvador','');
 const obras=()=>Object.keys(N).filter(k=>/^(Constitución|Código)/.test(N[k].nombre)).sort((a,b)=>(b==='CN')-(a==='CN')||N[a].nombre.localeCompare(N[b].nombre,'es'));
 // ── Pantallas ──
 let ultima='';
@@ -35,7 +36,7 @@ function deslizar(h,antes,sigue){let x=0,y=0,dx=0,va=false;
  const fin=()=>{h.style.transition='transform .2s ease-out';const d=va&&(dx<-70&&sigue||dx>70&&antes);if(d){giro=dx<0?1:-1;location.hash=d}else h.style.transform=''};h.addEventListener('touchend',fin);h.addEventListener('touchcancel',()=>{dx=0;fin()})}
 const P={
  ''(){
-  const b=el('input',{id:'q',type:'search',placeholder:'Notariado, CP 128…'}),U=el('ul'),R=el('div',{'aria-live':'polite'}),E=el('div',{className:'estante'},obras().map(k=>el('a',{className:'lomo',href:'#/ley/'+k,style:`--tela:${tela(k)};width:${Math.round(46+Math.sqrt(N[k].articulos)*.9)}px;height:${Math.max(206,Math.min(N[k].nombre.length,34)*8.4+84)+[...k].reduce((a,c)=>a+c.charCodeAt(0),0)%4*8}px`},el('span',{},N[k].nombre.replace(' de la República de El Salvador','')),el('small',{},k)))),K=Object.keys(N).sort((x,y)=>N[x].nombre.localeCompare(N[y].nombre,'es')),T=boton('',()=>dentro());b.value=ultima;
+  const b=el('input',{id:'q',type:'search',placeholder:'Notariado, CP 128…'}),U=el('ul'),R=el('div',{'aria-live':'polite'}),E=el('div',{className:'estante'},obras().map(k=>el('a',{className:'lomo',href:'#/ley/'+k,style:`--tela:${tela(k)};width:${Math.round(46+Math.sqrt(N[k].articulos)*.9)}px;height:${Math.max(190,corto(k).length*7.7+66)+[...k].reduce((a,c)=>a+c.charCodeAt(0),0)%4*7}px`},el('span',{},corto(k)),el('small',{},k)))),K=Object.keys(N).sort((x,y)=>N[x].nombre.localeCompare(N[y].nombre,'es')),T=boton('',()=>dentro());b.value=ultima;
   const pon=()=>{ultima=b.value;const W=palabras(b.value),L=K.filter(k=>cumple(W,N[k].nombre+' '+k)),d=directo(b.value);R.replaceChildren();E.hidden=!!b.value.trim();T.hidden=!W.some(w=>w.length>2);T.textContent=`Buscar «${b.value.trim()}» dentro de todas las leyes`;T.disabled=false;
    U.replaceChildren(...(d?[el('li',{},el('a',{href:enlace(...d)},`Ir al artículo ${d[1]}`,el('small',{},N[d[0]].nombre)))]:[]),...L.map(k=>el('li',{style:`--tela:${tela(k)}`},el('a',{href:'#/ley/'+k,className:'canto'},N[k].nombre,el('small',{},`${k} · ${N[k].articulos} artículos`)))));if(!L.length&&!d)U.append(el('li',{className:'n'},'Ninguna ley tiene ese nombre.'))};
   const dentro=async()=>{const q=b.value,W=palabras(q);T.disabled=true;T.textContent='Buscando en las '+K.length+' leyes…';try{const X=await todas();if(b.value!==q)return;let n=0;const H=[];for(const k of K){const A=X[k].filter(([a,t])=>cumple(W,t));n+=A.length;if(A.length)H.push([k,A])}H.sort((x,y)=>y[1].length-x[1].length);
