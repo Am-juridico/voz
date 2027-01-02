@@ -7,13 +7,15 @@ function luz(c){document.documentElement.classList.toggle('claro',c);document.qu
 luz(G.leer('claro',false)===true);document.querySelector('#luz').addEventListener('click',()=>{const c=!document.documentElement.classList.contains('claro');G.poner('claro',c);luz(c)});
 // ── Entrada: el índice y los textos están cifrados; los abre el código personal ──
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),AES='AES-GCM',SIN='Necesitás internet para leer las leyes. Revisá tu conexión y probá de nuevo.';
+// Capturas de pantalla: bloqueadas para todos menos para el administrador, que es la copia n.º 1.
+const capturas=si=>{if(window.AMApp&&typeof AMApp.capturas==='function')AMApp.capturas(si)};capturas(false);
 let llave,copia=0;
 const abrir=(k,b)=>crypto.subtle.decrypt({name:AES,iv:b.slice(0,12)},k,b.slice(12));
 // Si la copia que guardó el teléfono no abre, se baja otra vez con «?».
 const traer=async u=>{const pide=async x=>{const r=await fetch(x);if(!r.ok)throw Error('red');return abrir(llave,new Uint8Array(await r.arrayBuffer()))},b=await pide(u).catch(e=>{if(e.message==='red')throw e;return pide(u+'?'+Date.now())});return new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip'))).json()};
 async function entrar(){
  const A=await fetch('acceso.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{V.textContent=SIN;throw Error('sin conexión')});
- const usar=async x=>{llave=await crypto.subtle.importKey('raw',b64(x.k),AES,false,['decrypt']);copia=x.n};
+ const usar=async x=>{llave=await crypto.subtle.importKey('raw',b64(x.k),AES,false,['decrypt']);copia=x.n;capturas(copia===1)};
  const y=G.leer('acceso',null);if(y&&y.id===A.id){await usar(y);return}
  const probar=async c=>{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(A.sal),iterations:A.vueltas,hash:'SHA-256'},m,{name:AES,length:256},false,['decrypt']);
   for(const l of A.llaves)try{return JSON.parse(new TextDecoder().decode(await abrir(k,b64(l))))}catch{}return null};
