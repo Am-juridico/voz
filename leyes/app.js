@@ -109,8 +109,25 @@ const P={
     B.append(boton('Ver el artículo',ver),boton('Una pista',e=>{pista.textContent=a[1];e.currentTarget.hidden=true}));
     V.replaceChildren(el('p',{className:'n'},T.length===1?'Queda 1 tarjeta':`Quedan ${T.length} tarjetas`),el('article',{className:'hoja carta',style:`--tela:${tela(k)}`},el('p',{className:'de'},N[k].nombre),el('h2',{},`¿Qué dice el artículo ${n}?`),pista,R),B)};sigue()};
   V.replaceChildren(el('h2',{},'Estudiar'),el('p',{},'Te muestro el número del artículo. Tratás de recordarlo y después comprobás. Diez tarjetas por vez; los que sabés vuelven cada vez más espaciados.'),
+   D.notariado?el('h3',{},'Notariado'):'',D.notariado?el('div',{className:'f'},el('a',{className:'b',href:'#/notariado'},'Estudiar notariado')):'',
    el('h3',{},'Tus artículos'),S.length?el('div',{className:'f'},boton(`Todos los guardados (${S.length})`,()=>va(S)),C.map(c=>boton(`${c} (${S.filter(i=>ficha(i).carpeta===c).length})`,()=>va(S.filter(i=>ficha(i).carpeta===c))))):el('p',{className:'n'},'Guardá artículos para estudiarlos aquí.'),
    el('h3',{},'Una ley completa'),s,el('div',{className:'f'},boton('Estudiar esta ley',async()=>{try{va((await ley(s.value)).a.map(x=>s.value+' '+x[0]))}catch{avisar(SIN)}})));return 'Estudiar'},
+ // Notariado: pregunta, tres opciones y la frase literal de la ley. El avance se guarda aparte del de los artículos.
+ notariado(){
+  const T=D.notariado||{},K=Object.keys(T),Q=Object.values(T).flat(),E=()=>G.leer('notario',{}),sabe=(R,q)=>R[q[0]]&&R[q[0]].c>0;
+  const jugar=(L,examen)=>{let bien=0,i=0;const malas=[];
+   const sigue=()=>{scrollTo(0,0);if(i===L.length){V.replaceChildren(el('h2',{},`${bien} de ${L.length} correctas`),el('p',{},malas.length?'Estas fallaste. Abrí el artículo y leelo completo:':'Las respondiste todas bien.'),malas.length?el('ul',{},malas.map(q=>el('li',{},el('a',{href:enlace(...leyDe(q[1]))},q[2],el('small',{},q[3]+' · '+N[leyDe(q[1])[0]].nombre+', artículo '+leyDe(q[1])[1]))))):'',el('div',{className:'f'},boton('Volver a los temas',()=>{location.hash==='#/notariado'?ir():0})));return}
+    const q=L[i],[k,n]=leyDe(q[1]),F=el('div',{className:'f'}),R=el('div',{'aria-live':'polite'}),O=el('div',{className:'ops'},baraja(q.slice(3,6)).map(t=>boton(t,e=>{const ok=t===q[3],X=E(),c=ok?Math.min(((X[q[0]]||{}).c||0)+1,ESPERA.length):0;X[q[0]]={c,d:hoyN()+(ok?ESPERA[c-1]:0)};G.poner('notario',X);ok?bien++:malas.push(q);
+      for(const b of O.children){b.disabled=true;if(b.textContent===q[3])b.className='ok'}if(!ok)e.currentTarget.className='no';
+      R.replaceChildren(el('h3',{},ok?'Correcto':'No. Es: '+q[3]),el('blockquote',{},el('p',{},'«'+q[6]+'»'),el('a',{href:enlace(k,n)},`${N[k].nombre}, artículo ${n}`)),q[7]?el('p',{className:'o'},q[7]):'');F.append(boton(i+1===L.length?'Ver resultado':'Siguiente',()=>{i++;sigue()}));F.scrollIntoView({block:'end'})})));
+    V.replaceChildren(el('p',{className:'n'},`${examen?'Examen de práctica · p':'P'}regunta ${i+1} de ${L.length}`),el('article',{className:'hoja duda',style:`--tela:${tela(k)}`},el('h2',{},q[2]),O,R),F)};sigue()};
+  // Primero lo que toca hoy; lo ya sabido vuelve más tarde.
+  const ronda=L=>{const R=E(),h=hoyN(),p=baraja(L.filter(q=>!R[q[0]]||R[q[0]].d<=h)),o=baraja(L.filter(q=>!p.includes(q)));jugar([...p,...o].slice(0,10))},R=E();
+  if(!Q.length){V.replaceChildren(el('p',{className:'o'},'Las preguntas de notariado están en revisión porque cambió el texto de la ley.'));return 'Notariado'}
+  V.replaceChildren(el('h2',{},'Notariado'),el('p',{},`${Q.length} preguntas por tema. Al responder ves la frase exacta de la ley. Llevás ${Q.filter(q=>sabe(R,q)).length} aprendidas.`),
+   el('div',{className:'f'},boton('Examen de práctica (20)',()=>jugar(baraja(Q).slice(0,20),true)),boton('Repaso de todo (10)',()=>ronda(Q))),el('h3',{},'Por tema'),
+   el('div',{className:'ops'},K.map(t=>boton(`${t} · ${T[t].filter(q=>sabe(R,q)).length} de ${T[t].length}`,()=>ronda(T[t])))),
+   el('p',{className:'o'},'Es material de práctica hecho con '+[...new Set(Q.map(q=>leyDe(q[1])[0]))].map(k=>N[k].nombre).join(', ')+'. No es el temario ni el examen oficial de la Corte Suprema de Justicia.'));return 'Notariado'},
  plazos(){
   if(!D.plazos||!D.plazos.reglas.length){V.replaceChildren(el('p',{className:'o'},'El cálculo de plazos está en revisión porque cambió una de las leyes en que se basa.'));return 'Plazos'}
   const larga=s=>{const t=new Intl.DateTimeFormat('es-SV',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z'));return t},h=new Date(Date.now()-216e5).toISOString().slice(0,10);
@@ -204,7 +221,7 @@ const P={
 };
 function avisoDiario(){if(!puente('avisos'))return '';const X=el('section'),pon=()=>{if(!X.isConnected&&X.firstChild)return removeEventListener('avisos',pon);const e=AMApp.avisos();X.replaceChildren(el('h3',{},'Aviso diario'),el('p',{},e===2?'Está encendido, pero Android tiene bloqueadas las notificaciones de AM. Activalas en los ajustes del teléfono.':'Cada mañana, cerca de las 7:00, un «¿Sabías que?». También avisa si cambió el texto de una ley donde guardaste artículos.'),boton(e?'Apagar':'Encender',()=>{if(!e)dejarAvisos();AMApp.avisar(!e)}))};addEventListener('avisos',pon);pon();return X}
 // ── Copia de seguridad de lo tuyo ──
-function exportar(){if(viejo())return;const F=fichas(),S=mias(),t=JSON.stringify({am:1,fecha:new Date().toISOString(),guardados:S,fichas:Object.fromEntries(S.filter(i=>F[i]).map(i=>[i,F[i]])),estudio:G.leer('estudio',{})}),f='Mis notas de AM Juridico '+new Date(Date.now()-216e5).toISOString().slice(0,10)+'.json';
+function exportar(){if(viejo())return;const F=fichas(),S=mias(),t=JSON.stringify({am:1,fecha:new Date().toISOString(),guardados:S,fichas:Object.fromEntries(S.filter(i=>F[i]).map(i=>[i,F[i]])),estudio:G.leer('estudio',{}),notario:G.leer('notario',{})}),f='Mis notas de AM Juridico '+new Date(Date.now()-216e5).toISOString().slice(0,10)+'.json';
  if(puente('guardarTexto'))avisar(AMApp.guardarTexto(f,t)?'Copia guardada en Descargas, carpeta AM Juridico.':'No se pudo guardar la copia.');else{const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));el('a',{href:u,download:f}).click();setTimeout(()=>URL.revokeObjectURL(u),6e4);avisar('Copia descargada.')}}
 // Recuperar suma: no borra nada de lo que ya hay. Solo toma los campos conocidos, como texto.
 function recuperar(x){if(!x||x.am!==1||!Array.isArray(x.guardados)||x.guardados.length>20000)throw Error('copia');const F=fichas(),S=G.leer('guardados',[]),s=(v,n)=>typeof v==='string'?v.slice(0,n):'';let c=0;
@@ -212,8 +229,8 @@ function recuperar(x){if(!x||x.am!==1||!Array.isArray(x.guardados)||x.guardados.
   for(const m of Array.isArray(y.marcas)?y.marcas:[])if(m&&typeof m.q==='string'&&m.q&&Number.isInteger(m.i)&&m.i>=0&&!M.some(z=>z.q===m.q&&z.i===m.i))M.push({i:m.i,q:m.q});
   const v=f.v||(y.v&&typeof y.v.t==='string'&&typeof y.v.a==='string'&&Array.isArray(y.v.r)?{t:y.v.t,a:y.v.a,r:y.v.r.map(String)}:undefined);
   F[id]={...f,nota:!b||a.includes(b)?a:a?a+'\n\n'+b:b,marcas:M,carpeta:f.carpeta||s(y.carpeta,40),cambio:f.cambio||'',...(v?{v}:{})};if(!S.includes(id))S.push(id)}
- const E=G.leer('estudio',{});for(const i in x.estudio||{}){const e=x.estudio[i];if(leyDe(i)&&!E[i]&&e&&Number.isInteger(e.c)&&e.c>=0&&e.c<=6&&Number.isInteger(e.d))E[i]={c:e.c,d:e.d}}
- G.poner('fichas',F);G.poner('guardados',S);G.poner('estudio',E);return c}
+ for(const [q,vale] of [['estudio',leyDe],['notario',i=>/^N\d{1,4}$/.test(i)]]){const E=G.leer(q,{});for(const i in x[q]||{}){const e=x[q][i];if(vale(i)&&!E[i]&&e&&Number.isInteger(e.c)&&e.c>=0&&e.c<=6&&Number.isInteger(e.d))E[i]={c:e.c,d:e.d}}G.poner(q,E)}
+ G.poner('fichas',F);G.poner('guardados',S);return c}
 // ── PDF: se comprueba la huella antes de mostrarlo ──
 async function pdfTraer(k,otra){const r=await fetch(pdfDe(k)+(otra?'?'+Date.now():''));if(!r.ok)throw Error('red');const b=await r.blob(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!h.startsWith(N[k].sha)){if(!otra)return pdfTraer(k,true);throw Error('huella')}return b}
 // ── Navegación ──
@@ -226,8 +243,8 @@ const bajar=k=>boton('Descargar PDF',async e=>{const B=e.currentTarget;B.disable
   else{const u=URL.createObjectURL(b);el('a',{href:u,download:f}).click();setTimeout(()=>URL.revokeObjectURL(u),6e4);avisar('PDF descargado.')}
  }catch(x){avisar(x.message==='huella'?'El PDF llegó dañado y no lo guardé. Probá de nuevo.':'No se pudo descargar. Revisá tu conexión.')}
  B.disabled=false;B.textContent='Descargar PDF'},'b');
-let vez=0;async function ir(){callar();barra();hoy=null;const y=++vez,[r='',...x]=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent),f=Object.hasOwn(P,r)&&(!['ley','a','pdf'].includes(r)||N[x[0]])?P[r]:P[''];$('#atras').hidden=!['ley','a','pdf','estudiar','plazos','calcular','abrir'].includes(r);
- document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href').slice(2),s=h===(['ley','a','pdf'].includes(r)?'leyes':['estudiar','plazos','calcular','abrir'].includes(r)?'':r);s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0);
+let vez=0;async function ir(){callar();barra();hoy=null;const y=++vez,[r='',...x]=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent),f=Object.hasOwn(P,r)&&(!['ley','a','pdf'].includes(r)||N[x[0]])?P[r]:P[''];$('#atras').hidden=!['ley','a','pdf','estudiar','notariado','plazos','calcular','abrir'].includes(r);
+ document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href').slice(2),s=h===(['ley','a','pdf'].includes(r)?'leyes':['estudiar','notariado','plazos','calcular','abrir'].includes(r)?'':r);s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0);
  try{const t=await f(...x);if(y===vez){$('#titulo').textContent=t;document.title=t+' · AM'}}catch(e){console.error(e);if(y===vez)V.replaceChildren(el('p',{className:'o'},SIN))}}
 $('#atras').addEventListener('click',()=>history.length>1?history.back():location.hash='#/leyes');let tocado=null;V.addEventListener('click',e=>{tocado=e.target.closest('.lomo')});
 addEventListener('hashchange',()=>{const l=tocado;tocado=null;if(!l||quieto||!document.startViewTransition)return ir();l.style.viewTransitionName='libro';const v=document.startViewTransition(async()=>{await ir();const t=$('.tapa');if(t)t.style.viewTransitionName='libro'});v.ready.catch(()=>{});v.finished.catch(()=>{})});ir();
