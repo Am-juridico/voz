@@ -41,3 +41,41 @@ export function enlaces(texto,k,N,existe){const L=[],T=llano(texto);if(T.length!
   // Si deroga o reforma otra ley, habla de un texto que ya no es el que muestra la biblioteca.
   if(!d||d!==k&&/derog|reform|modific|sustit|adicion|incorpor|suprim/.test(T.slice(Math.max(0,i-500),i).split(/\.\s(?=\S{3})|\n/).pop()+cola))continue;for(const x of m[1].matchAll(/\d+(?:\s?-\s?[a-z]{1,2}\b)?/g)){const n=existe(d,x[0].replace(/\s/g,'').toUpperCase());if(n)L.push({i:f-m[1].length+x.index,f:f-m[1].length+x.index+x[0].length,k:d,n})}}
  return L}
+// ── Prestaciones del Código de Trabajo ──
+// Frases literales en que se apoya cada cálculo; si una deja de estar en el texto oficial, la app retira la calculadora.
+export const PRESTA={
+ indemnizacion:[['58','con una cantidad equivalente al salario básico de treinta días por cada año de servicios y proporcionalmente por fracciones de año. En ningún caso la indemnización será menor del equivalente al salario básico de quince días.'],['58','NINGÚN SALARIO PODRÁ SER SUPERIOR A CUATRO VECES EL SALARIO MÍNIMO DIARIO LEGAL VIGENTE.']],
+ plazo:[['59','con una cantidad equivalente al salario básico que hubiere devengado en el tiempo que faltare para que venza el plazo, pero en ningún caso la indemnización podrá exceder de la que le correspondería si hubiere sido contratado por tiempo indefinido.']],
+ vacacion:[['177','un período de vacaciones cuya duración será de quince días, los cuales serán remunerados con una prestación equivalente al salario ordinario correspondiente a dicho lapso más un 30% del mismo.']],
+ doscientos:[['180','deberá acreditar un mínimo de doscientos días trabajados en el año']],
+ extra:[['184','deberá aumentarse la remuneración de las vacaciones en un 25% por cada una de ellas, siempre que durante éstas se interrumpan aquéllas.']],
+ vacacionProporcional:[['187','tendrá derecho a que se le pague la remuneración de los días que, de manera proporcional al tiempo trabajado, le correspondan en concepto de vacaciones.']],
+ vacacionDebida:[['187','Pero si ya hubiere terminado el año continuo de servicio, aunque el contrato terminare sin responsabilidad para el patrono, éste deberá pagar al trabajador la retribución a que tiene derecho en concepto de vacaciones.']],
+ aguinaldo:[['198','1º PARA QUIEN TUVIERE UN AÑO Y MENOS DE TRES AÑOS DE SERVICIO, LA PRESTACIÓN EQUIVALENTE AL SALARIO DE QUINCE DÍAS; 2º PARA QUIEN TUVIERE TRES AÑOS O MÁS Y MENOS DE DIEZ AÑOS DE SERVICIO, LA PRESTACIÓN EQUIVALENTE AL SALARIO DE DIECINUEVE DÍAS; y, 3º PARA QUIEN TUVIERE DIEZ O MÁS AÑOS DE SERVICIO, UNA PRESTACIÓN EQUIVALENTE AL SALARIO DE VEINTIÚN DÍAS.'],['200','SE TOMARÁ COMO FECHA DE REFERENCIA EL DOCE DE DICIEMBRE DE CADA AÑO.']],
+ aguinaldoMenos:[['197','TENDRÁN DERECHO A QUE SE LES PAGUE LA PARTE PROPORCIONAL AL TIEMPO LABORADO DE LA CANTIDAD QUE LES HABRÍA CORRESPONDIDO SI HUBIEREN COMPLETADO UN AÑO DE SERVICIO A LA FECHA INDICADA.']],
+ aguinaldoProporcional:[['202','EL TRABAJADOR TENDRÁ DERECHO A QUE SE LE PAGUE LA REMUNERACIÓN DE LOS DÍAS QUE, DE MANERA PROPORCIONAL AL TIEMPO TRABAJADO, LE CORRESPONDA EN CONCEPTO DE AGUINALDO.']],
+ diario:[['142','La cantidad que resulte de dividir la suma estipulada por semana, quincena, mes u otra unidad de tiempo, entre el número total de días contenidos en el período de que se trate;']],
+ reclamo:[['610','Prescriben en sesenta días las acciones de terminación de contrato de trabajo por causas legales, reclamo de indemnización por despido de hecho'],['613','prescribirán en ciento ochenta días, contados a partir de la fecha en que debió efectuarse dicho pago.']]
+};
+export const PERIODO={mes:30,quincena:15,semana:7,dia:1};
+const masAnios=(d,n)=>{const y=d.getUTCFullYear()+n,m=d.getUTCMonth();return new Date(Date.UTC(y,m,Math.min(d.getUTCDate(),new Date(Date.UTC(y,m+1,0)).getUTCDate())))},centavos=x=>Math.round((x+1e-9)*100)/100;
+// Años cumplidos de fecha a fecha y la parte del año que corre. «hasta» no se incluye.
+export function servicio(desde,hasta){let a=hasta.getUTCFullYear()-desde.getUTCFullYear();if(masAnios(desde,a)>hasta)a--;const i=masAnios(desde,a),s=masAnios(desde,a+1);return {anios:a,dias:Math.round((hasta-i)/DIA),de:Math.round((s-i)/DIA),parte:(hasta-i)/(s-i)}}
+const escala=a=>a>=10?21:a>=3?19:15;
+function aguinaldoDe(ini,anio,d){const c=new Date(Date.UTC(anio,11,12));if(ini>=c)return null;const s=servicio(ini,c);return s.anios>=1?{dias:escala(s.anios),parte:1,anios:s.anios,monto:centavos(d*escala(s.anios))}:{dias:15,parte:s.parte,corridos:s.dias,de:s.de,anios:0,monto:centavos(d*15*s.parte)}}
+// x = {que:'despido'|'vacacion'|'aguinaldo', salario, periodo, minimo, inicio, fin (último día trabajado), vence (contrato a plazo), debeVacacion, debeAguinaldo, techo, comida, anio}
+export function calcular(x){const s=Number(x.salario),q=PERIODO[x.periodo];if(!q||!(s>0)||s>1e7)throw Error('salario');const d=s/q,R={diario:d,filas:[],total:0},fila=(clave,monto,mas)=>{R.filas.push({clave,monto,...mas});R.total=centavos(R.total+monto)};
+ if(x.que==='vacacion'){const n=(x.techo?1:0)+(x.comida?1:0),b=centavos(d*15*1.3);fila('vacacion',b);if(n)fila('extra',centavos(d*15*1.3*.25*n),{n});return R}
+ const ini=de(x.inicio);
+ if(x.que==='aguinaldo'){const a=aguinaldoDe(ini,Number(x.anio),d);if(!a)throw Error('inicio');fila(a.parte===1?'aguinaldo':'aguinaldoMenos',a.monto,a);return R}
+ const hasta=new Date(+de(x.fin)+DIA);if(ini>=hasta||hasta-ini>70*366*DIA)throw Error('fechas');const t=servicio(ini,hasta);R.servicio=t;
+ const m=Number(x.minimo);if(x.minimo!==''&&x.minimo!==undefined&&!(m>0&&m<1e6))throw Error('minimo');const tope=m>0?4*m/30:0,b=tope&&d>tope?tope:d;R.tope=tope?(d>tope?'aplica':'no'):'falta';R.topeDiario=tope;
+ const calc=b*30*(t.anios+t.parte),piso=b*15,ind=Math.max(calc,piso);
+ if(x.vence){const v=de(x.vence),r=Math.round((v-hasta)/DIA)+1;if(r<1)throw Error('vence');const y=d*r;fila('plazo',centavos(Math.min(y,ind)),{faltan:r,limite:y>ind,indefinido:centavos(ind)})}
+ else fila('indemnizacion',centavos(ind),{base:b,piso:calc<piso});
+ if(x.debeVacacion&&t.anios>=1)fila('vacacionDebida',centavos(d*15*1.3));
+ if(t.dias)fila('vacacionProporcional',centavos(d*15*1.3*t.parte),{corridos:t.dias,de:t.de});
+ // El año del aguinaldo corre de un 12 de diciembre al siguiente, o desde que entró si fue después.
+ let y=hasta.getUTCFullYear();if(Date.UTC(y,11,12)>=+hasta)y--;const c=new Date(Date.UTC(y,11,12)),p=ini>c?ini:c,an=(hasta-p)/DIA,ty=(Date.UTC(y+1,11,12)-c)/DIA,e=escala(t.anios);
+ if(x.debeAguinaldo){const a=aguinaldoDe(ini,y,d);if(a)fila(a.parte===1?'aguinaldo':'aguinaldoMenos',a.monto,{...a,anio:y})}
+ fila('aguinaldoProporcional',centavos(d*e*an/ty),{dias:e,corridos:an,de:ty,desde:iso(p)});return R}
