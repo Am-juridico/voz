@@ -30,16 +30,17 @@ const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),d
 const NORMA=/\b(ley(?:es)?|codigos?|reglamentos?|constitucion|decretos?|convencion(?:es)?|convenios?|tratados?|acuerdos?|ordenanzas?|estatutos?|pacto|protocolo|normas?|instructivo|disposiciones|procesal)\b|\b(?:pr|pn|cn|com|c|tr|f|l)\./;
 export function enlaces(texto,k,N,existe){const L=[],T=llano(texto);if(T.length!==texto.length)return L;
  const nombres=Object.keys(N).filter(x=>x!=='CN').map(x=>[llano(N[x].nombre),x]).sort((a,b)=>b[0].length-a[0].length),R=/\b(?:articulos?|arts?\.)\s+(\d+(?:\s?-\s?[a-z]{1,2}\b)?(?:\s*(?:,|\by\b|\be\b|\bo\b|\bu\b)\s*\d+(?:\s?-\s?[a-z]{1,2}\b)?)*)/g;let m;
- while(m=R.exec(T)){const i=m.index,f=i+m[0].length;if(i===0||T[i-1]==='\n'||/^\s*(bis|ter|quater)\b|^\s*[°º]|^[a-z\d]|^\s*\.?\s*-/.test(T.slice(f))||/[»"“]\s*$/.test(T.slice(Math.max(0,i-2),i)))continue;
-  const cola=T.slice(f,f+140).split(/;|\.\s|\n/)[0],q=NORMA.exec(T.slice(f,f+140).split(/;|\.\s(?=\S{3})|\n/)[0].slice(0,100)),antes=T.slice(Math.max(0,i-110),i).split(/;|\.\s|\n/).pop();let d='';
-  if(q){const p=T.slice(f,f+q.index),r=T.slice(f+q.index);
+ // k nulo: un texto cualquiera, sin ley propia (lo que llega de otra app).
+ while(m=R.exec(T)){const i=m.index,f=i+m[0].length;if(k!==null&&(i===0||T[i-1]==='\n')||/^\s*(bis|ter|quater)\b|^\s*[°º]|^[a-z\d]|^\s*\.?\s*-/.test(T.slice(f))||/[»"“]\s*$/.test(T.slice(Math.max(0,i-2),i)))continue;
+  const cola=T.slice(f,f+140).split(/;|\.\s|\n/)[0],q=NORMA.exec(T.slice(f,f+140).split(/;|\.\s(?=\S{3})|\n/)[0].slice(0,100)),antes=T.slice(Math.max(0,i-110),i).split(/;|\.\s|\n/).pop();let d='';const g=k===null&&/^\s*,?\s*(?:del?\s+)?([A-Z][A-Z0-9]{1,7})\b/.exec(texto.slice(f));
+  if(g&&N[g[1]])d=g[1];else if(q){const p=T.slice(f,f+q.index),r=T.slice(f+q.index);
    if(/\b(este|esta|presente|estas)\s+(mism[oa]\s+)?$/.test(p)){if(/^(ley|codigo|constitucion)\b/.test(q[0]))d=k}
    else if(/\b(del?|de la|en la|en el|la|el|con la|con el)\s+$/.test(p)){const s=nombres.find(([x])=>r.startsWith(x)&&!/^[a-z0-9]/.test(r.slice(x.length)));
-    if(s&&!/^\s+(de|del|para|en|sobre|contra|militar|anterior|derogad[oa]|y\s+(de|del|su))\b/.test(r.slice(s[0].length))){const a=dia(N[s[1]].emision),b=dia(N[k].emision);if(s[1]===k||a&&b&&a<=b)d=s[1]}
-    else if(/^constitucion(\s+de la republica)?(?!\s+(de|del|politica|anterior))\b/.test(r)&&N.CN&&(k==='CN'||dia(N[k].emision)>='19831216'))d='CN'}
+    if(s&&!/^\s+(de|del|para|en|sobre|contra|militar|anterior|derogad[oa]|y\s+(de|del|su))\b/.test(r.slice(s[0].length))){const a=dia(N[s[1]].emision),b=k&&dia(N[k].emision);if(s[1]===k||k===null||a&&b&&a<=b)d=s[1]}
+    else if(/^constitucion(\s+de la republica)?(?!\s+(de|del|politica|anterior))\b/.test(r)&&N.CN&&(k==='CN'||k===null||dia(N[k].emision)>='19831216'))d='CN'}
   }else if(!/\b(mism[oa]s?|citad[oa]s?|referid[oa]s?|mencionad[oa]s?|dich[oa]s?|expresad[oa]s?|ibidem)\b/.test(cola.slice(0,60))&&!NORMA.test(antes.replace(/\b(este|esta|presente)\s+(ley|codigo|constitucion)\b/g,'')))d=k;
   // Si deroga o reforma otra ley, habla de un texto que ya no es el que muestra la biblioteca.
-  if(!d||d!==k&&/derog|reform|modific|sustit|adicion|incorpor|suprim/.test(T.slice(Math.max(0,i-500),i).split(/\.\s(?=\S{3})|\n/).pop()+cola))continue;for(const x of m[1].matchAll(/\d+(?:\s?-\s?[a-z]{1,2}\b)?/g)){const n=existe(d,x[0].replace(/\s/g,'').toUpperCase());if(n)L.push({i:f-m[1].length+x.index,f:f-m[1].length+x.index+x[0].length,k:d,n})}}
+  if(!d||k!==null&&d!==k&&/derog|reform|modific|sustit|adicion|incorpor|suprim/.test(T.slice(Math.max(0,i-500),i).split(/\.\s(?=\S{3})|\n/).pop()+cola))continue;for(const x of m[1].matchAll(/\d+(?:\s?-\s?[a-z]{1,2}\b)?/g)){const n=existe(d,x[0].replace(/\s/g,'').toUpperCase());if(n)L.push({i:f-m[1].length+x.index,f:f-m[1].length+x.index+x[0].length,k:d,n})}}
  return L}
 // ── Prestaciones del Código de Trabajo ──
 // Frases literales en que se apoya cada cálculo; si una deja de estar en el texto oficial, la app retira la calculadora.

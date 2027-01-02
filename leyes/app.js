@@ -6,7 +6,8 @@ const G={leer(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),AES='AES-GCM',SIN='Necesitás internet para leer las leyes. Revisá tu conexión y probá de nuevo.';
 let llave,copia=0;
 const abrir=(k,b)=>crypto.subtle.decrypt({name:AES,iv:b.slice(0,12)},k,b.slice(12));
-const traer=async u=>{const r=await fetch(u);if(!r.ok)throw Error('red');const b=await abrir(llave,new Uint8Array(await r.arrayBuffer()));return new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip'))).json()};
+// Si la copia que guardó el teléfono no abre, se baja otra vez con «?».
+const traer=async u=>{const pide=async x=>{const r=await fetch(x);if(!r.ok)throw Error('red');return abrir(llave,new Uint8Array(await r.arrayBuffer()))},b=await pide(u).catch(e=>{if(e.message==='red')throw e;return pide(u+'?'+Date.now())});return new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip'))).json()};
 async function entrar(){
  const A=await fetch('acceso.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{V.textContent=SIN;throw Error('sin conexión')});
  const usar=async x=>{llave=await crypto.subtle.importKey('raw',b64(x.k),AES,false,['decrypt']);copia=x.n};
@@ -89,8 +90,14 @@ function deslizar(h,antes,sigue){let x=0,y=0,dx=0,va=false;
  h.addEventListener('touchmove',e=>{const a=e.touches[0].clientX-x,b=e.touches[0].clientY-y;if(e.touches.length>1||String(getSelection()))return;if(!va&&!(Math.abs(a)>14&&Math.abs(a)>Math.abs(b)*1.6))return;va=true;dx=a;const libre=a<0?sigue:antes;if(!quieto)h.style.transform=`translateX(${a*(libre?.75:.15)}px)`},{passive:true});
  const fin=()=>{h.style.transition='transform .2s ease-out';const d=va&&(dx<-70&&sigue||dx>70&&antes);if(d){giro=dx<0?1:-1;location.hash=d}else h.style.transform=''};h.addEventListener('touchend',fin);h.addEventListener('touchcancel',()=>{dx=0;fin()})}
 const PR=()=>el('section',{className:'preambulo'},el('h3',{},'Preámbulo'),el('p',{},'Esta biblioteca se creó con el fin de ayudar a la búsqueda de las leyes de El Salvador. Está pensada sobre todo para estudiantes, y también para los profesionales de todas las ramas.'));
+// Aviso diario: la app le deja al teléfono los datos de los próximos treinta días y qué leyes vigilar.
+function dejarAvisos(){if(!puente('dejarAvisos'))return;const L={},h=hoyN();for(let i=0;i<30;i++){const [id,d]=D.sabias[(h+i)%D.sabias.length],[k,n]=leyDe(id);L[new Date((h+i)*864e5).toISOString().slice(0,10)]={t:`¿Sabías que ${d}\n${N[k].nombre}, artículo ${n}`,r:`a/${k}/${n}`}}
+ AMApp.dejarAvisos(JSON.stringify(L),JSON.stringify([...new Set(mias().map(i=>N[leyDe(i)[0]].texto))]))}
 const baraja=L=>{const A=[...L];for(let i=A.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[A[i],A[j]]=[A[j],A[i]]}return A},hoyN=()=>Math.floor((Date.now()-216e5)/864e5),ESPERA=[1,3,7,16,35,90];
 const P={
+ // Texto que llega de otra app: si menciona un artículo, lo abre; si no, lo busca.
+ abrir(...x){const t=x.join('/').trim(),d=directo(t),L=d?[d]:[...new Map(enlaces(t,null,N,(k,n)=>n).map(e=>[e.k+e.n,[e.k,e.n]])).values()];if(!L.length){ultima=t.replace(/\s+/g,' ').slice(0,80);location.replace('#/leyes');return 'Leyes'}if(L.length===1){location.replace(enlace(...L[0]));return ''}
+  V.replaceChildren(el('h2',{},'¿Cuál artículo?'),el('ul',{},L.map(([k,n])=>el('li',{},el('a',{href:enlace(k,n)},'Artículo '+n,el('small',{},N[k].nombre))))));return 'Abrir'},
  estudiar(){
   const S=mias(),C=carpetas().filter(c=>S.some(i=>ficha(i).carpeta===c)),s=el('select',{'aria-label':'Ley para estudiar'},Object.keys(N).sort((x,y)=>N[x].nombre.localeCompare(N[y].nombre,'es')).map(k=>el('option',{value:k},N[k].nombre)));s.value='CN';
   const empezar=async L=>{try{const T=[];for(const id of L){const [k,n]=leyDe(id),a=(await ley(k)).a.find(x=>x[0]===n);if(a&&!/^\W*(art[^-]*-)?\W*derogad/i.test(a[2])&&a[2].length>60)T.push([id,a])}tarjetas(T)}catch{avisar(SIN)}},
@@ -150,7 +157,7 @@ const P={
   const dia=new Date(Date.now()-216e5),num=Math.floor(dia/864e5),hoy=new Intl.DateTimeFormat('es-SV',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(dia),X=el('section',{className:'dato'});let i=num%D.sabias.length;
   const pon=()=>{const [id,d]=D.sabias[i],[k,n]=leyDe(id);X.style.setProperty('--tela',tela(k));X.replaceChildren(el('h2',{},'¿Sabías que '+d),el('a',{href:enlace(k,n)},`${N[k].nombre}, artículo ${n}`),boton('Otro dato',()=>{i=(i+1)%D.sabias.length;pon();if(!quieto)X.firstChild.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'})}))};pon();
   const nota=(u,t,f,c)=>el('a',{href:'https://www.asamblea.gob.sv/'+u,target:'_blank',rel:'noopener noreferrer',className:c||'nota'},el('span',{},t),el('small',{},fecha(f))),[p,...r]=D.prensa.noticias;
-  const A=el('div');revisar().then(n=>{if(n&&A.isConnected)A.append(el('a',{className:'o cambio',href:'#/guardados'},n===1?'Cambió un artículo que guardaste. Ver cuál':`Cambiaron ${n} artículos que guardaste. Ver cuáles`))});
+  const A=el('div');revisar().then(n=>{dejarAvisos();if(n&&A.isConnected)A.append(el('a',{className:'o cambio',href:'#/guardados'},n===1?'Cambió un artículo que guardaste. Ver cuál':`Cambiaron ${n} artículos que guardaste. Ver cuáles`))});
   V.replaceChildren(el('p',{className:'fecha'},hoy[0].toUpperCase()+hoy.slice(1)),A,X,el('a',{className:'busca',href:'#/leyes'},'Buscar una ley o un artículo'),el('div',{className:'f dos'},el('a',{className:'b',href:'#/estudiar'},'Estudiar'),D.plazos?el('a',{className:'b',href:'#/plazos'},'Contar un plazo'):'',D.prestaciones?el('a',{className:'b',href:'#/calcular'},'Calcular prestaciones'):''),
    el('h3',{className:'sec'},'Noticias de la Asamblea'),D.prensa.falla?el('p',{className:'o'},`Desde el ${fecha(D.prensa.falla)} no se ha podido leer la sala de prensa. Pueden faltar noticias.`):'',p?nota('node/'+p.id,p.titulo,p.fecha,'nota grande'):'',...r.slice(0,7).map(x=>nota('node/'+x.id,x.titulo,x.fecha)),
    el('h3',{className:'sec'},'Decretos recientes'),...D.decretos.slice(0,5).map(x=>nota('leyes-y-decretos/view/'+x.ficha,`Decreto ${x.decreto}. ${x.titulo}`,x.fecha,'nota decreto')),
@@ -192,9 +199,10 @@ const P={
  mas(){
   const K=Object.keys(N);V.replaceChildren(el('h3',{},'De dónde sale'),el('p',{},'Las leyes son los archivos publicados por la Asamblea Legislativa de El Salvador en ',el('a',{href:'https://www.asamblea.gob.sv',target:'_blank',rel:'noopener noreferrer',style:'color:inherit'},'asamblea.gob.sv'),'. En cada ley está el enlace a su PDF.'),
    el('p',{className:'o'},'AM es una herramienta independiente. No representa a la Asamblea Legislativa ni a ninguna entidad del Estado. Da información; no sustituye la asesoría de un abogado. Verificá siempre la vigencia antes de citar.'),
-   el('h3',{},'Privacidad'),el('p',{},'La app no pide cuenta, no lleva publicidad y no envía lo que buscás. Los guardados, las notas y los subrayados quedan solo en este teléfono. Al abrir una ley, el servidor (GitHub Pages) recibe tu dirección de internet y qué archivo se pidió, como en cualquier página.'),
+   avisoDiario(),el('h3',{},'Privacidad'),el('p',{},'La app no pide cuenta, no lleva publicidad y no envía lo que buscás. Los guardados, las notas y los subrayados quedan solo en este teléfono. Al abrir una ley, el servidor (GitHub Pages) recibe tu dirección de internet y qué archivo se pidió, como en cualquier página.'),
    el('p',{className:'n'},`Biblioteca del ${fecha(D.fecha)} · ${K.length} leyes · versión ${D.version} · copia de prueba n.º ${copia}. Lector de PDF: PDF.js (Apache 2.0).`));return 'Acerca'}
 };
+function avisoDiario(){if(!puente('avisos'))return '';const X=el('section'),pon=()=>{if(!X.isConnected&&X.firstChild)return removeEventListener('avisos',pon);const e=AMApp.avisos();X.replaceChildren(el('h3',{},'Aviso diario'),el('p',{},e===2?'Está encendido, pero Android tiene bloqueadas las notificaciones de AM. Activalas en los ajustes del teléfono.':'Cada mañana, cerca de las 7:00, un «¿Sabías que?». También avisa si cambió el texto de una ley donde guardaste artículos.'),boton(e?'Apagar':'Encender',()=>{if(!e)dejarAvisos();AMApp.avisar(!e)}))};addEventListener('avisos',pon);pon();return X}
 // ── Copia de seguridad de lo tuyo ──
 function exportar(){if(viejo())return;const F=fichas(),S=mias(),t=JSON.stringify({am:1,fecha:new Date().toISOString(),guardados:S,fichas:Object.fromEntries(S.filter(i=>F[i]).map(i=>[i,F[i]])),estudio:G.leer('estudio',{})}),f='Mis notas de AM Juridico '+new Date(Date.now()-216e5).toISOString().slice(0,10)+'.json';
  if(puente('guardarTexto'))avisar(AMApp.guardarTexto(f,t)?'Copia guardada en Descargas, carpeta AM Juridico.':'No se pudo guardar la copia.');else{const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));el('a',{href:u,download:f}).click();setTimeout(()=>URL.revokeObjectURL(u),6e4);avisar('Copia descargada.')}}
@@ -207,7 +215,7 @@ function recuperar(x){if(!x||x.am!==1||!Array.isArray(x.guardados)||x.guardados.
  const E=G.leer('estudio',{});for(const i in x.estudio||{}){const e=x.estudio[i];if(leyDe(i)&&!E[i]&&e&&Number.isInteger(e.c)&&e.c>=0&&e.c<=6&&Number.isInteger(e.d))E[i]={c:e.c,d:e.d}}
  G.poner('fichas',F);G.poner('guardados',S);G.poner('estudio',E);return c}
 // ── PDF: se comprueba la huella antes de mostrarlo ──
-async function pdfTraer(k){const r=await fetch(pdfDe(k));if(!r.ok)throw Error('red');const b=await r.blob(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!h.startsWith(N[k].sha))throw Error('huella');return b}
+async function pdfTraer(k,otra){const r=await fetch(pdfDe(k)+(otra?'?'+Date.now():''));if(!r.ok)throw Error('red');const b=await r.blob(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!h.startsWith(N[k].sha)){if(!otra)return pdfTraer(k,true);throw Error('huella')}return b}
 // ── Navegación ──
 // Descargar: el mismo archivo ya comprobado. En Android lo guarda la app (Principal.Puente); en el navegador, el navegador.
 const nombrePdf=k=>N[k].nombre.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90).trim()+` (${k}).pdf`;
@@ -218,8 +226,8 @@ const bajar=k=>boton('Descargar PDF',async e=>{const B=e.currentTarget;B.disable
   else{const u=URL.createObjectURL(b);el('a',{href:u,download:f}).click();setTimeout(()=>URL.revokeObjectURL(u),6e4);avisar('PDF descargado.')}
  }catch(x){avisar(x.message==='huella'?'El PDF llegó dañado y no lo guardé. Probá de nuevo.':'No se pudo descargar. Revisá tu conexión.')}
  B.disabled=false;B.textContent='Descargar PDF'},'b');
-let vez=0;async function ir(){callar();barra();hoy=null;const y=++vez,[r='',...x]=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent),f=Object.hasOwn(P,r)&&(!['ley','a','pdf'].includes(r)||N[x[0]])?P[r]:P[''];$('#atras').hidden=!['ley','a','pdf','estudiar','plazos','calcular'].includes(r);
- document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href').slice(2),s=h===(['ley','a','pdf'].includes(r)?'leyes':['estudiar','plazos','calcular'].includes(r)?'':r);s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0);
+let vez=0;async function ir(){callar();barra();hoy=null;const y=++vez,[r='',...x]=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent),f=Object.hasOwn(P,r)&&(!['ley','a','pdf'].includes(r)||N[x[0]])?P[r]:P[''];$('#atras').hidden=!['ley','a','pdf','estudiar','plazos','calcular','abrir'].includes(r);
+ document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href').slice(2),s=h===(['ley','a','pdf'].includes(r)?'leyes':['estudiar','plazos','calcular','abrir'].includes(r)?'':r);s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0);
  try{const t=await f(...x);if(y===vez){$('#titulo').textContent=t;document.title=t+' · AM'}}catch(e){console.error(e);if(y===vez)V.replaceChildren(el('p',{className:'o'},SIN))}}
 $('#atras').addEventListener('click',()=>history.length>1?history.back():location.hash='#/leyes');let tocado=null;V.addEventListener('click',e=>{tocado=e.target.closest('.lomo')});
 addEventListener('hashchange',()=>{const l=tocado;tocado=null;if(!l||quieto||!document.startViewTransition)return ir();l.style.viewTransitionName='libro';const v=document.startViewTransition(async()=>{await ir();const t=$('.tapa');if(t)t.style.viewTransitionName='libro'});v.ready.catch(()=>{});v.finished.catch(()=>{})});ir();
