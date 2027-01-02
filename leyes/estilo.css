@@ -73,3 +73,8 @@ blockquote{margin:0 0 16px;padding-left:16px;border-left:1px solid var(--a)}bloc
 .claro .cifra b,.claro .foto .cifra,.claro .foto .sec,.claro .foto>main>.n{text-shadow:0 0 16px #fffaf2}
 .claro .ops .ok:disabled{border-color:#1d7f45}.claro .ops .no:disabled{border-color:#b3372c}.claro .lomo small{color:#fff}.claro .o{border-color:#7d3f0040}
 .foto .pie{background:var(--vidrio);border-radius:16px;padding:16px;margin:0 0 8px;text-shadow:none!important}
+.busq{background:#ffe27a80;color:inherit;border-radius:2px}
+body.lectura header,body.lectura nav,body.lectura #barra,body.lectura #atras,body.lectura main .f{display:none}
+body.lectura main{padding-top:24px}
+#salir{display:none;position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:464px;margin:auto;z-index:5;background:#0b0d1bdd;color:#f6f1ea;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.lectura #salir{display:block}.cerrada #salir{display:none!important}.claro #salir{background:#fbf8f3ee;color:#1b1d2b}
