@@ -62,3 +62,14 @@ blockquote{margin:0 0 16px;padding-left:16px;border-left:1px solid var(--a)}bloc
 .ops{display:grid;gap:8px;margin:0 0 16px}.ops button{text-align:left;width:100%}.ops button:disabled{opacity:1;color:var(--s)}.ops .ok:disabled{border:2px solid #5fd39b;color:var(--t);font-weight:600}.ops .no:disabled{border:2px solid #ff9a8a;color:var(--t)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .vence .alerta{color:var(--a)}.cerrada main>.n{background:var(--vidrio);border:1px solid var(--l);border-radius:16px;padding:16px}
+/* Modo claro: el mismo paisaje de día. Lo enciende el botón de arriba. */
+#luz{border:0;background:none;color:var(--a);width:48px;min-height:48px;margin:0 -16px 0 auto;padding:12px;flex:none}#luz svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.claro{--f:#f3f0ea;--t:#1b1d2b;--s:#4b4a5a;--l:#1b1d2b2b;--a:#7d3f00;--vidrio:#fffdf9d1;--av:#ffe6bfd9;--avt:#4c2c00;color-scheme:light}
+.claro body::before{background:linear-gradient(#f3f0ea99,#f3f0eacc),var(--clara,none) 50%/cover}.claro .foto::before,.claro .cerrada::before{background:var(--dia,none) 50%/cover}
+.claro header{background:#f3f0eabf}.claro .foto header,.claro .cerrada header{background:#f3f0ea66}.claro nav{background:#fbf8f3db}.claro nav a[aria-current] svg{filter:none}
+.claro :is(input,textarea,select){border-color:#1b1d2b8c}.claro option{background:#fff}
+.claro :is(button,.b){background:#1b1d2b12}.claro :is(button,.b):active{background:#1b1d2b29}.claro :is(#atras,#luz){background:none}.claro .p{background:#7d3f00;color:#fff;box-shadow:0 4px 16px #7d3f0040}.claro .p:active{background:#5f3000}
+.claro :is(.dato,.busca,.panel,.vence,.hoja,.tapa,.preambulo,.dos .b){background:var(--vidrio);border-top-color:#fff;box-shadow:0 8px 24px #3b2a1a24}.claro :is(.hoja,.tapa){border-left-color:var(--tela)}.claro .vence{background:radial-gradient(120% 100% at 100% 100%,#ffb46a59,#0000 64%),var(--vidrio)}
+.claro .cifra b,.claro .foto .cifra,.claro .foto .sec,.claro .foto>main>.n{text-shadow:0 0 16px #fffaf2}
+.claro .ops .ok:disabled{border-color:#1d7f45}.claro .ops .no:disabled{border-color:#b3372c}.claro .lomo small{color:#fff}.claro .o{border-color:#7d3f0040}
+.foto .pie{background:var(--vidrio);border-radius:16px;padding:16px;margin:0 0 8px;text-shadow:none!important}
